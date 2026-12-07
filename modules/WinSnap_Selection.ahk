@@ -165,17 +165,15 @@ GetLeafNavigationContext() {
         cx := win.x + win.w / 2
         cy := win.y + win.h / 2
         leaf := GetSelectedLeaf(mon)
-        if (!leaf)
-            leaf := Layout_FindLeafAtPoint(mon, cx, cy)
+        if (!leaf || !Layout_IsLeaf(mon, leaf))
+            leaf := Layout_ResolveLeaf(mon, Layout_FindLeafAtPoint(mon, cx, cy))
         return { mon:mon, leaf:leaf, hwnd:hwnd }
     }
     if (Monitors_Count() = 0)
         return { mon:1, leaf:0, hwnd:0 }
     mon := 1
     Layout_Ensure(mon)
-    leaf := GetSelectedLeaf(mon)
-    if (!leaf && Layouts.Has(mon))
-        leaf := Layouts[mon].root
+    leaf := Layout_ResolveLeaf(mon)
     return { mon:mon, leaf:leaf, hwnd:0 }
 }
 

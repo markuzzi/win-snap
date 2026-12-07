@@ -58,9 +58,7 @@ DragSnap_Start() {
     if (!mon)
         mon := 1
     Layout_Ensure(mon)
-    leaf := Layout_FindLeafAtPoint(mon, mx, my)
-    if (!leaf)
-        leaf := Layouts[mon].root
+    leaf := Layout_ResolveLeaf(mon, Layout_FindLeafAtPoint(mon, mx, my))
     DragSnap.active := true
     DragSnap.hwnd := hUnder
     DragSnap.lastMon := mon
@@ -111,9 +109,7 @@ DragSnap_Tick(*) {
     if (!mon)
         mon := DragSnap.lastMon ? DragSnap.lastMon : 1
     Layout_Ensure(mon)
-    leaf := Layout_FindLeafAtPoint(mon, mx, my)
-    if (!leaf)
-        leaf := Layouts[mon].root
+    leaf := Layout_ResolveLeaf(mon, Layout_FindLeafAtPoint(mon, mx, my))
     if (leaf != DragSnap.lastLeaf || mon != DragSnap.lastMon) {
         DragSnap.lastLeaf := leaf
         DragSnap.lastMon := mon

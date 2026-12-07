@@ -133,9 +133,12 @@ GridMove(dir) {
         return
 
     Layout_Ensure(nextMon)
+    ; Ziel muss ein echtes Leaf sein: der Root ist bei geteiltem Layout ein
+    ; Split-Knoten und wuerde den ganzen Monitor abdecken. Ohne gueltige
+    ; Auswahl das Leaf an der Eintrittskante nehmen (z.B. nach rechts -> linkes Leaf).
     nextLeaf := GetSelectedLeaf(nextMon)
-    if (!nextLeaf)
-        nextLeaf := Layouts[nextMon].root
+    if (!nextLeaf || !Layout_IsLeaf(nextMon, nextLeaf))
+        nextLeaf := PickLeafForUnsapped(nextMon, OppositeDir(dir), cx, cy)
 
     ; Fenster physisch auf den nächsten Monitor verschieben
     r := GetLeafRect(nextMon, nextLeaf)
@@ -220,13 +223,13 @@ SplitCurrentLeaf(orient) {
             cx := win.x + win.w/2, cy := win.y + win.h/2
             leaf := Layout_FindLeafAtPoint(mon, cx, cy)
         } else {
-            leaf := Layouts[mon].root
+            leaf := Layout_ResolveLeaf(mon)
         }
     }
 
     nBefore := Layout_Node(mon, leaf)
     if (!nBefore) {
-        leaf := Layouts[mon].root
+        leaf := Layout_ResolveLeaf(mon)
         nBefore := Layout_Node(mon, leaf)
         if (!nBefore)
             return
@@ -422,7 +425,7 @@ SwitchSnapArea(dir) {
     Layout_Ensure(ctx.mon)
     if (!ctx.leaf) {
         sel := GetSelectedLeaf(ctx.mon)
-        if (sel) {
+        if (sel && Layout_IsLeaf(ctx.mon, sel)) {
             ctx.leaf := sel
         } else {
             Layout_SelectFirstLeaf(ctx.mon)
@@ -447,7 +450,7 @@ SwitchSnapArea(dir) {
         return
     Layout_Ensure(nextMon)
     leaf := GetSelectedLeaf(nextMon)
-    if (!leaf) {
+    if (!leaf || !Layout_IsLeaf(nextMon, leaf)) {
         Layout_SelectFirstLeaf(nextMon)
         leaf := GetSelectedLeaf(nextMon)
     }
@@ -689,14 +692,9 @@ CollectWindowsInActiveLeaf() {
     if (!ctx.mon)
         return
     Layout_Ensure(ctx.mon)
-    if (!ctx.leaf) {
-        sel := GetSelectedLeaf(ctx.mon)
-        ctx.leaf := sel ? sel : Layouts[ctx.mon].root
-    }
+    ctx.leaf := Layout_ResolveLeaf(ctx.mon, ctx.leaf)
     if (!ctx.leaf)
         return
-    if (!Layouts[ctx.mon].nodes.Has(ctx.leaf))
-        ctx.leaf := Layouts[ctx.mon].root
     rect := GetLeafRectPx(ctx.mon, ctx.leaf)
     ids := WinGetList()
     collected := 0
@@ -968,8 +966,9 @@ ExpandOrReduceWindow(dir) {
         cy := win.y + win.h/2
         baseLeaf := Layout_FindLeafAtPoint(mon, cx, cy)
     }
+    baseLeaf := Layout_ResolveLeaf(mon, baseLeaf)
     if (!baseLeaf)
-        baseLeaf := Layouts[mon].root
+        return
 
     neighbor := FindNeighborLeaf(mon, baseLeaf, dir)
     if (!neighbor)

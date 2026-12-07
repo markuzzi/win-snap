@@ -326,6 +326,21 @@ Layout_LeafOrder(mon, nodeId := 0) {
     return out
 }
 
+; Liefert garantiert ein echtes Leaf des Monitors (nie einen Split-Knoten):
+; leafId, falls gueltig, sonst das ausgewaehlte Leaf, sonst das erste Leaf.
+; Ersetzt den frueheren Fallback auf den Root, der bei geteiltem Layout den
+; ganzen Monitor abdeckt. 0 nur, wenn der Monitor kein Layout hat.
+Layout_ResolveLeaf(mon, leafId := 0) {
+    Layout_Ensure(mon)
+    if (leafId && Layout_IsLeaf(mon, leafId))
+        return leafId
+    sel := GetSelectedLeaf(mon)
+    if (sel && Layout_IsLeaf(mon, sel))
+        return sel
+    order := Layout_LeafOrder(mon)
+    return order.Length ? order[1] : 0
+}
+
 ; Rekursiver Helfer fuer Layout_LeafOrder().
 Layout_CollectLeavesInOrder(mon, nodeId, out, visited) {
     global Layouts
@@ -1244,14 +1259,9 @@ AutoSnap_GetTarget() {
     Layout_Ensure(ctx.mon)
     if (!Layouts.Has(ctx.mon))
         return 0
-    if (!ctx.leaf) {
-        sel := GetSelectedLeaf(ctx.mon)
-        ctx.leaf := sel ? sel : Layouts[ctx.mon].root
-    }
+    ctx.leaf := Layout_ResolveLeaf(ctx.mon, ctx.leaf)
     if (!ctx.leaf)
         return 0
-    if (!Layouts[ctx.mon].nodes.Has(ctx.leaf))
-        ctx.leaf := Layouts[ctx.mon].root
     return { mon:ctx.mon, leaf:ctx.leaf }
 }
 
